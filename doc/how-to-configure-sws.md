@@ -122,7 +122,7 @@ for truck 5 and then fades to membership degree 0 at position 10.
 
 This can be visualised as follows:
 
-<img src="figures/positionOfTruckToBePrioritized.png" style="width:70%;height:70%" />
+<img src="figures/positionOfTruckToBePrioritized.png" style="width:60%;height:60%" />
 
 Assuming an example input value of `positionOfTruckToBePrioritized` = 8,
 this would belong to the `nearFrontOfTheQueue` category with a membership
@@ -150,7 +150,7 @@ END_FUZZIFY
 
 This can be visualised as follows:
 
-<img src="figures/adapt-the-membership-input-parameters.png" style="width:70%;height:70%" />
+<img src="figures/adapt-the-membership-input-parameters.png" style="width:60%;height:60%" />
 
 Assuming an input value of 8, this would now belong partially to the
 `nearFrontOfTheQueue` category with a membership degree of 0.2.
@@ -211,7 +211,7 @@ singleton is represented by one fixed output value, 1 for
 `autonomousReprioritization` and 2 for `requireHumanApproval`. They can be
 visualised as follows:
 
-<img src="figures/suggestedApproach.png" style="width:70%;height:70%" />
+<img src="figures/suggestedApproach.png" style="width:60%;height:60%" />
 
 As both membership functions can be true to a certain degree, their
 results need to be aggregated via a defuzzification `METHOD`. In our
@@ -270,7 +270,7 @@ END_FUZZIFY
 
 These membership functions can be visualised as follows:
 
-<img src="figures/materialUrgency.png" style="width:70%;height:70%" />
+<img src="figures/materialUrgency.png" style="width:60%;height:60%" />
 
 Although input values lower than 2 are not explicitly mentioned in the
 membership function definitions, they will also be fuzzified as
@@ -393,6 +393,10 @@ END_RULEBLOCK
 
 END_FUNCTION_BLOCK
 ```
+
+### More Information
+
+As the Sliding Work Sharing Management Component is based on jFuzzyLogic, it supports additional FCL features that are not part of this tutorial, e.g. alternative types of membership functions and alternative approaches for defuzzification. You can read more about this in the [jFuzzyLogic manual](https://jfuzzylogic.sourceforge.net/html/manual.html).
 
 [^1]: Singleton: just one number (where singleton membership is 1):
     <https://jfuzzylogic.sourceforge.net/html/manual.html>
