@@ -98,6 +98,7 @@ Each step is explained in detail in the following.
 - `fcl` (fuzzy control language) is used to define input parameters, output parameter(s) and decision rules.
 - our suggestion would be to take one of the existing `.fcl` files as template and adjust it to your scenario
 - existing example `.fcl` files can be found at [src/main/resources/rules](src/main/resources/rules)
+- we also created a [tutorial explaining FCL files in more detail](doc/how-to-configure-sws.md).
 
 _Note_: The SWS application can return multiple output parameters. In your custom `.fcl` file, you
 can define several decision outputs, and each one will appear as a separate parameter in the response JSON. The agriculture
