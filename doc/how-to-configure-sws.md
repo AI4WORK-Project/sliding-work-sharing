@@ -396,8 +396,10 @@ END_FUNCTION_BLOCK
 
 ### More Information
 
-As the Sliding Work Sharing Management Component is based on jFuzzyLogic, it supports additional FCL features that are not part of this tutorial, e.g. alternative types of membership functions and alternative approaches for defuzzification. You can read more about this in the [jFuzzyLogic manual](https://jfuzzylogic.sourceforge.net/html/manual.html).
+As the Sliding Work Sharing Management Component is based on jFuzzyLogic, it supports additional FCL features that are not part of this tutorial, e.g. alternative types of membership functions and alternative approaches for defuzzification. You can read more about this in the [jFuzzyLogic manual](https://jfuzzylogic.sourceforge.net/html/manual.html#fcl).
 
-[^1]: Singleton: just one number (where singleton membership is 1):
-    <https://jfuzzylogic.sourceforge.net/html/manual.html>
+--
+
+[^1]: Singleton: just one number (where singleton membership is 1), see:
+    <https://jfuzzylogic.sourceforge.net/html/manual.html#membership>
 
