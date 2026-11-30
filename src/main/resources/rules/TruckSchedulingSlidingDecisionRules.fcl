@@ -1,33 +1,33 @@
-FUNCTION_BLOCK truckSchedulingSlidingDecisionRules	// Block definition (there may be more than one block per file)
+FUNCTION_BLOCK truckSchedulingSlidingDecisionRules
 
-VAR_INPUT				// Define input variables
+VAR_INPUT				// Define input variable(s)
 	positionOfTruckToBePrioritized : REAL;
 	materialUrgency : REAL;
 END_VAR
 
-VAR_OUTPUT				// Define output variable
+VAR_OUTPUT				// Define output variable(s)
 	suggestedApproach : REAL;
 END_VAR
 
 FUZZIFY positionOfTruckToBePrioritized
-    // near front of the queue from 0 to 5 trucks, gradually decreasing to 10 trucks
+    // up to position 5 is considered near front of the queue, then gradually decreasing up to position 10
 	TERM nearFrontOfTheQueue := (5, 1) (10, 0);
 END_FUZZIFY
 
-FUZZIFY materialUrgency // in hours until the material is needed
+FUZZIFY materialUrgency // in hours until the material is required
     TERM critical := (2, 1) (4, 0); // critical is from 0 to 2 hours, gradually decreasing to 4 hours
-    TERM moderate := (2, 0) (4, 1); // moderate is more than 2 hours, gradually increasing to 4 hours
+    TERM moderate := (2, 0) (4, 1); // moderate starts at more than 2 hours, gradually increasing to 4 hours
 END_FUZZIFY
 
 DEFUZZIFY suggestedApproach
-	TERM autonomousReprioritization := 1; // 1 = autonomous reprioritization
-	TERM requireHumanApproval := 2;       // 2 = require human approval
+	TERM autonomousReprioritization := 1; // automatically apply the suggested reprioritization
+	TERM requireHumanApproval := 2;       // ask human to check/confirm the suggestion
 
 	METHOD : COGS;		// Center of Gravity for Singletons (weighted average calculation)
 	DEFAULT := 2;		// Default value IS 2 (requireHumanApproval if no rule activates defuzzifier)
 END_DEFUZZIFY
 
-RULEBLOCK No1
+RULEBLOCK decisionRules
 	AND : MIN;
 	OR : MAX;
 
