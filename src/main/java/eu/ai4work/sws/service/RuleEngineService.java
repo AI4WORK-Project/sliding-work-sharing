@@ -6,6 +6,7 @@ import eu.ai4work.sws.model.VariableExplanation;
 import eu.ai4work.sws.model.RuleExplanation;
 import eu.ai4work.sws.model.SlidingDecision;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.sourceforge.jFuzzyLogic.FIS;
 import net.sourceforge.jFuzzyLogic.FunctionBlock;
 import net.sourceforge.jFuzzyLogic.defuzzifier.DefuzzifierDiscrete;
@@ -18,6 +19,7 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RuleEngineService {
@@ -94,40 +96,85 @@ public class RuleEngineService {
 
     private String getLinguisticTermForOutputVariable(String outputVariableNameFromFIS) {
         Variable resultAsFuzzyVariable = fuzzyInferenceSystem.getVariable(outputVariableNameFromFIS);
+
+        log.debug("Output variable: {}", outputVariableNameFromFIS);
+        log.debug("Defuzzifier: {}", resultAsFuzzyVariable.getDefuzzifier().getClass().getSimpleName());
+        log.debug("Defuzzified value: {}", resultAsFuzzyVariable.getLatestDefuzzifiedValue());
+
+        // For discrete defuzzifiers such as COGS, select the linguistic term whose
+        // singleton position is closest to the defuzzified value.
+        if (resultAsFuzzyVariable.getDefuzzifier().isDiscrete()) {
+            return getLinguisticTermForOutputVariableCOGS(resultAsFuzzyVariable);
+        }
+
+        // For continuous defuzzifiers such as COG, select the linguistic term
+        // with the highest membership degree at the defuzzified value.
+        return getLinguisticTermForOutputVariableCOG(resultAsFuzzyVariable);
+    }
+
+    private String getLinguisticTermForOutputVariableCOGS(Variable resultAsFuzzyVariable) {
+        Map<Double, String> singletonValues = new LinkedHashMap<>();
+
+        // Each linguistic term is represented by a fixed position on the X-axis.
+        // Store these positions together with their corresponding linguistic term names.
+        resultAsFuzzyVariable.getLinguisticTerms().forEach((linguisticTermName, linguisticTerm) -> {
+            double xAxisPosition = getSingletonValue(linguisticTerm.getMembershipFunction());
+            singletonValues.put(xAxisPosition, linguisticTermName);
+
+            if (log.isDebugEnabled()) {
+                log.debug("X-axis position: {}", xAxisPosition);
+                log.debug("Activation degree: {}",
+                        ((DefuzzifierDiscrete) resultAsFuzzyVariable.getDefuzzifier())
+                                .getDiscreteValue(xAxisPosition));
+            }
+        });
+
+        // The defuzzified value may lie between two singleton positions.
+        // Find the singleton position closest to this value.
+        double nearestSingletonValue = findSingletonValueThatIsNearestToCogsCrispValue(
+                List.copyOf(singletonValues.keySet()),
+                resultAsFuzzyVariable.getLatestDefuzzifiedValue()
+        );
+
+        log.debug("Nearest singleton value: {}", nearestSingletonValue);
+        log.debug("Selected linguistic term: {}", singletonValues.get(nearestSingletonValue));
+
+        return singletonValues.get(nearestSingletonValue);
+    }
+
+    private String getLinguisticTermForOutputVariableCOG(Variable resultAsFuzzyVariable) {
+        // Evaluate the membership degree of each linguistic term at the defuzzified
+        // value and select the term with the highest membership degree.
         return resultAsFuzzyVariable.getLinguisticTerms().entrySet().stream()
                 // Map each linguistic term to its corresponding membership degree
                 .map(linguisticTermWithMembershipDegree -> Map.entry(
                         // The key is the linguistic term name
                         linguisticTermWithMembershipDegree.getKey(),
                         // The value is the activation/membership degree of the term
-                        getMembershipDegree(
-                                resultAsFuzzyVariable,
-                                linguisticTermWithMembershipDegree.getValue().getMembershipFunction()
-                        )
+                        linguisticTermWithMembershipDegree.getValue()
+                                .getMembershipFunction()
+                                .membership(resultAsFuzzyVariable.getLatestDefuzzifiedValue())
                 ))
                 // Identify the linguistic term with the highest membership degree
                 .max(Map.Entry.comparingByValue())
-                // Retrieve the linguistic term name
-                .get().getKey();
+                .orElseThrow()
+                .getKey();
     }
 
-    private double getMembershipDegree(Variable resultAsFuzzyVariable, MembershipFunction membershipFunction) { 
-        if (resultAsFuzzyVariable.getDefuzzifier().isDiscrete()) {
-            // For discrete defuzzifiers such as COGS with singleton outputs
-            // first get the X axis position of the singleton membership function
-            double xAxisPosition = ((MembershipFunctionDiscrete) membershipFunction)
-                    // parameter "0" indicates the first X axis value (i.e. the only existing value in case of a singleton)
-                    .valueX(0);
-            // then return the activation degree for the given X axis position, i.e. the given singleton membership function
-            return ((DefuzzifierDiscrete) resultAsFuzzyVariable.getDefuzzifier())
-                    .getDiscreteValue(xAxisPosition);
-        } else {
-            // For continuous defuzzifiers such as COG
-            return membershipFunction.membership(
-                    // get the membership degree based on the final defuzzified value
-                    resultAsFuzzyVariable.getLatestDefuzzifiedValue()
-            );
-        }
+    private double getSingletonValue(MembershipFunction membershipFunction) {
+        // A singleton is defined by a single position on the X-axis.
+        // This position is stored at index 0 of the discrete membership function.
+        return ((MembershipFunctionDiscrete) membershipFunction).valueX(0);
+    }
+
+    private static double findSingletonValueThatIsNearestToCogsCrispValue(
+            List<Double> singletonValues, double crispValueBasedOnCOGS) {
+        // Calculate the absolute distance between each singleton and the crisp
+        // value obtained from COGS, and return the singleton with the smallest distance.
+        return singletonValues.stream()
+                .min(Comparator.comparingDouble(singletonValue ->
+                        Math.abs(singletonValue - crispValueBasedOnCOGS)))
+                .orElseThrow();
     }
 
     /**

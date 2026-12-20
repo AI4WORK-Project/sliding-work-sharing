@@ -187,7 +187,7 @@ class SlidingDecisionControllerTests {
             "\"id\":\"abc-123\"",
             "\"id\":\"abc-456\"",
             // assert that the expected decisions for the two sub-requests are included
-            "\"slidingDecision\":\"requireHumanApproval\"",
+            "\"slidingDecision\":\"informHuman\"",
             "\"slidingDecision\":\"autonomousReprioritization\""
         );
     }
