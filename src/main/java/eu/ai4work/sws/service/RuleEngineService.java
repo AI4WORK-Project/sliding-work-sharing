@@ -101,71 +101,72 @@ public class RuleEngineService {
         log.debug("Defuzzifier: {}", resultAsFuzzyVariable.getDefuzzifier().getClass().getSimpleName());
         log.debug("Defuzzified value: {}", resultAsFuzzyVariable.getLatestDefuzzifiedValue());
 
-        // For discrete defuzzifiers such as COGS, select the singleton closest to the defuzzified value
+        // For discrete defuzzifiers such as COGS, select the linguistic term whose
+        // singleton position is closest to the defuzzified value.
         if (resultAsFuzzyVariable.getDefuzzifier().isDiscrete()) {
-            Map<Double, String> singletonValues = new LinkedHashMap<>();
-
-            // Store each singleton's X-axis position together with its linguistic term name
-            resultAsFuzzyVariable.getLinguisticTerms().forEach((linguisticTermName, linguisticTerm) -> {
-                double xAxisPosition = getSingletonValue(linguisticTerm.getMembershipFunction());
-                singletonValues.put(xAxisPosition, linguisticTermName);
-
-                log.debug("X-axis position: {}", xAxisPosition);
-                log.debug("Activation degree: {}", getMembershipDegree(
-                        resultAsFuzzyVariable, linguisticTerm.getMembershipFunction()));
-            });
-
-            // Find the singleton with the smallest distance to the defuzzified value
-            double nearestSingletonValue = findSingletonValueThatIsNearestToCogsCrispValue(
-                    List.copyOf(singletonValues.keySet()), resultAsFuzzyVariable.getLatestDefuzzifiedValue());
-
-            log.debug("Nearest singleton value: {}", nearestSingletonValue);
-            log.debug("Selected linguistic term: {}", singletonValues.get(nearestSingletonValue));
-
-            // Return the linguistic term corresponding to the nearest singleton
-            return singletonValues.get(nearestSingletonValue);
+            return getLinguisticTermForOutputVariableCOGS(resultAsFuzzyVariable);
         }
 
         // For continuous defuzzifiers such as COG, select the linguistic term
-        // with the highest membership degree at the defuzzified value
-        return resultAsFuzzyVariable.getLinguisticTerms().entrySet().stream()
-                // Map each linguistic term to its corresponding membership degree
-                .map(linguisticTermWithMembershipDegree -> Map.entry(
-                        // The key is the linguistic term name
-                        linguisticTermWithMembershipDegree.getKey(),
-                        // The value is the membership degree of the term
-                        getMembershipDegree(
-                                resultAsFuzzyVariable,
-                                linguisticTermWithMembershipDegree.getValue().getMembershipFunction()
-                        )
-                ))
-                // Identify the linguistic term with the highest membership degree
-                .max(Map.Entry.comparingByValue())
-                // Retrieve the linguistic term name
-                .get().getKey();
+        // with the highest membership degree at the defuzzified value.
+        return getLinguisticTermForOutputVariableCOG(resultAsFuzzyVariable);
     }
 
-    private double getMembershipDegree(Variable resultAsFuzzyVariable, MembershipFunction membershipFunction) {
-        if (resultAsFuzzyVariable.getDefuzzifier().isDiscrete()) {
-            // For discrete defuzzifiers, get the activation degree at the singleton's X-axis position
-            return ((DefuzzifierDiscrete) resultAsFuzzyVariable.getDefuzzifier())
-                    .getDiscreteValue(getSingletonValue(membershipFunction));
-        } else {
-            // For continuous defuzzifiers, get the membership degree at the defuzzified value
-            return membershipFunction.membership(
-                    resultAsFuzzyVariable.getLatestDefuzzifiedValue()
-            );
-        }
+    private String getLinguisticTermForOutputVariableCOGS(Variable resultAsFuzzyVariable) {
+        Map<Double, String> singletonValues = new LinkedHashMap<>();
+
+        // Each linguistic term is represented by a fixed position on the X-axis.
+        // Store these positions together with their corresponding linguistic term names.
+        resultAsFuzzyVariable.getLinguisticTerms().forEach((linguisticTermName, linguisticTerm) -> {
+            double xAxisPosition = getSingletonValue(linguisticTerm.getMembershipFunction());
+            singletonValues.put(xAxisPosition, linguisticTermName);
+
+            if (log.isDebugEnabled()) {
+                log.debug("X-axis position: {}", xAxisPosition);
+                log.debug("Activation degree: {}",
+                        ((DefuzzifierDiscrete) resultAsFuzzyVariable.getDefuzzifier())
+                                .getDiscreteValue(xAxisPosition));
+            }
+        });
+
+        // The defuzzified value may lie between two singleton positions.
+        // Find the singleton position closest to this value.
+        double nearestSingletonValue = findSingletonValueThatIsNearestToCogsCrispValue(
+                List.copyOf(singletonValues.keySet()),
+                resultAsFuzzyVariable.getLatestDefuzzifiedValue()
+        );
+
+        log.debug("Nearest singleton value: {}", nearestSingletonValue);
+        log.debug("Selected linguistic term: {}", singletonValues.get(nearestSingletonValue));
+
+        return singletonValues.get(nearestSingletonValue);
+    }
+
+    private String getLinguisticTermForOutputVariableCOG(Variable resultAsFuzzyVariable) {
+        // Evaluate the membership degree of each linguistic term at the defuzzified
+        // value and select the term with the highest membership degree.
+        return resultAsFuzzyVariable.getLinguisticTerms().entrySet().stream()
+                .map(linguisticTermWithMembershipDegree -> Map.entry(
+                        linguisticTermWithMembershipDegree.getKey(),
+                        linguisticTermWithMembershipDegree.getValue()
+                                .getMembershipFunction()
+                                .membership(resultAsFuzzyVariable.getLatestDefuzzifiedValue())
+                ))
+                .max(Map.Entry.comparingByValue())
+                .orElseThrow()
+                .getKey();
     }
 
     private double getSingletonValue(MembershipFunction membershipFunction) {
-        // A singleton has only one X-axis position, which is stored at index 0
+        // A singleton is defined by a single position on the X-axis.
+        // This position is stored at index 0 of the discrete membership function.
         return ((MembershipFunctionDiscrete) membershipFunction).valueX(0);
     }
 
-    public static Double findSingletonValueThatIsNearestToCogsCrispValue(
+    private static double findSingletonValueThatIsNearestToCogsCrispValue(
             List<Double> singletonValues, double crispValueBasedOnCOGS) {
-        // Compare the absolute distances and return the closest singleton value
+        // Calculate the absolute distance between each singleton and the crisp
+        // value obtained from COGS, and return the singleton with the smallest distance.
         return singletonValues.stream()
                 .min(Comparator.comparingDouble(singletonValue ->
                         Math.abs(singletonValue - crispValueBasedOnCOGS)))
