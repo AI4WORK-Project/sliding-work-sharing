@@ -146,12 +146,16 @@ public class RuleEngineService {
         // Evaluate the membership degree of each linguistic term at the defuzzified
         // value and select the term with the highest membership degree.
         return resultAsFuzzyVariable.getLinguisticTerms().entrySet().stream()
+                // Map each linguistic term to its corresponding membership degree
                 .map(linguisticTermWithMembershipDegree -> Map.entry(
+                        // The key is the linguistic term name
                         linguisticTermWithMembershipDegree.getKey(),
+                        // The value is the activation/membership degree of the term
                         linguisticTermWithMembershipDegree.getValue()
                                 .getMembershipFunction()
                                 .membership(resultAsFuzzyVariable.getLatestDefuzzifiedValue())
                 ))
+                // Identify the linguistic term with the highest membership degree
                 .max(Map.Entry.comparingByValue())
                 .orElseThrow()
                 .getKey();
