@@ -291,7 +291,7 @@ Depending on the input, the SWS may decide one of the following:
 
 - `autonomousReprioritization`: "AI can reschedule without human involvement"
 - `informHuman`: "Human has to be informed about AI's rescheduling"
-- `requireHumanApproval`: "Human has to decide without AI support"
+- `requireHumanApproval`: "Human should check and decide about AI suggestion"
 
 ---
 
@@ -534,7 +534,7 @@ The application will respond with a JSON string similar to the following:
       "slidingDecisionOutputParameters": {
         "suggestedApproach": {
           "slidingDecision":"requireHumanApproval",
-          "description":"Human has to decide without AI support"
+          "description":"Human should check and decide about AI suggestion"
         }
       },
       "decisionExplanation": {
